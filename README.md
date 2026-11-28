@@ -1,90 +1,31 @@
-\# MintoAI Rigger
+# MintoAI AutoRig
 
+An open-source research project exploring autonomous 2D character rigging through supervised mesh deformation, computational geometry and neural networks.
 
+## Research objectives
 
-An open-source research project for AI-assisted Live2D rigging through supervised learning and procedural geometry generation.
+- Learn transferable motion and deformation from authorized rig data.
+- Model spatial relationships across an entire character.
+- Predict rig parameters for unfamiliar layered artwork.
+- Develop executable rig exports and interactive quality inspection.
+- Support local GPU training and reproducible evaluation.
 
+## Repository contents
 
+- `training/`: experimental trainers, geometry rules and evaluation tools.
+- `extractor/`: local rig-data extraction and validation tools.
+- `research/`: public research results.
+- [Legacy training guide](TRAINING_GUIDE_V06.md): instructions for the older UnifiedRig implementation.
+- [Changelog](CHANGELOG.md): development history.
 
-\## Objectives
+## Current research
 
+[WholeBody V2 research update](research/2026-11-29-wholebody-v2.md) documents the experimental 11.16-million-parameter architecture and initial training results. The public repository currently includes earlier research implementations; the V2 report does not imply that all V2 code or checkpoints have been released.
 
+Production-quality autonomous rigging, learned hierarchy and multi-parameter interactions remain research goals.
 
-\- Learn mesh deformation from authorized Live2D models.
+## Data and licensing
 
-\- Generate rigging parameters for new characters.
+Only use data and SDKs with appropriate authorization. Private assets, extracted datasets, permissions, credentials, SDK binaries and model weights are not distributed here.
 
-\- Reduce manual rigging workload.
-
-\- Support local GPU training.
-
-\- Maintain transparent and reproducible research.
-
-
-
-\## Technology
-
-
-
-\- Python
-
-\- PyTorch
-
-\- CUDA
-
-\- JavaScript
-
-\- Neural Networks
-
-\- Computational Geometry
-
-
-
-\## Development Status
-
-
-
-\- \[x] GPU training environment
-
-\- \[x] Live2D data extraction prototype
-
-\- \[x] Dataset validation
-
-\- \[x] Synthetic eye deformation training
-
-\- \[x] Streaming synthetic dataset generation
-
-\- \[ ] Real-model batch extraction
-
-\- \[ ] Supervised learning
-
-\- \[ ] Full-face rigging
-
-\- \[ ] Full-body rigging
-
-\- \[ ] Editable rig export
-
-
-
-\## Data and Copyright
-
-
-
-Training data must be explicitly authorized for AI training.
-
-
-
-Original character assets, extracted training datasets, third-party SDKs and model weights are excluded from this repository unless separate distribution permission is granted.
-
-
-
-\## Disclaimer
-
-
-
-This is an experimental research project. Production-quality automatic rigging has not yet been achieved.
-
-
-
-MintoAI is not affiliated with Live2D Inc.
-
+MintoAI code is licensed under [AGPL-3.0](LICENSE), subject to applicable third-party notices. MintoAI is not affiliated with Live2D Inc.
