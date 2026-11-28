@@ -3,32 +3,45 @@
 __pycache__/
 *.pyc
 
-# Third-party SDK
+# Private local resources
 SDK/
-
-# Private training resources
 models/
 dataset/
 checkpoints/
+practice/
+research_exports/
+_autolearn_cache/
+handoff*/
+*_handoff/
+permissions.json
+*permission_reference*
+.env
+.env.*
 
-# Model assets
+# Assets and generated data
 *.moc3
 *.cmo3
 *.psd
 *.can3
+*.minto
 *.pt
 *.pth
 *.safetensors
 *.npz
-
-# Generated files
+*.npy
+*.sqlite
+*.sqlite3
 *.log
-synthetic_eye_viewer.html
-
-# Secrets
-.env
-.env.*
-# SDK archives
+*.jsonl
 *.zip
 *.rar
 *.7z
+synthetic_eye_viewer.html
+
+# Local research manifests and reports
+DATASET_INVENTORY.*
+DATASET_REPORT.md
+HANDOFF.md
+*telemetry*.csv
+*metrics*.csv
+*dataset_plan*.json
