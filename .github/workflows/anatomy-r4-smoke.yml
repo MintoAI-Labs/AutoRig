@@ -1,0 +1,73 @@
+name: Anatomy R4 smoke
+
+on:
+  push:
+    branches: [research/anatomy-r4]
+    paths:
+      - anatomy/train_anatomy_r4_procedural.py
+      - .github/workflows/anatomy-r4-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU PyTorch
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Verify structured objective and constraints
+        run: |
+          python -m py_compile anatomy/train_anatomy_r4_procedural.py
+          python - <<'PY'
+          import math
+          import sys
+          import torch
+          sys.path.insert(0, "anatomy")
+          import train_anatomy_r4_procedural as r
+          torch.set_num_threads(1)
+          z = torch.zeros(1, r.P, r.P, requires_grad=True)
+          edge = torch.zeros_like(z, dtype=torch.bool)
+          for i in range(r.P-1):
+              edge[0,i,i+1] = edge[0,i+1,i] = True
+          loss = r.tree_nll(z, edge)
+          expected = (r.P-2)*math.log(r.P)/(r.P-1)
+          assert abs(loss.item()-expected) < 1e-6
+          loss.backward()
+          assert torch.isfinite(z.grad).all()
+          pack, truth = r.sample(10, 0, False)
+          pack = {k:v[None] for k,v in pack.items()}
+          truth = {k:v[None] for k,v in truth.items()}
+          m = r.StructuralIntelligence()
+          loss = r.objective(m,pack,truth)
+          loss.backward()
+          assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in m.parameters())
+          pred,_ = r.fused(dict(pack,angle=torch.zeros_like(pack["angle"])),truth["joint"],truth["anchor"],truth["edges"])
+          assert pred["delta"].abs().max().item() == 0
+          assert torch.allclose(pred["binding"].sum(-1), torch.ones(1,r.P))
+          assert torch.equal(r.exact_assignment(torch.eye(r.P)[None]),torch.arange(r.P)[None])
+          print("Structured objective and constraints PASS")
+          PY
+      - name: Training and resume smoke
+        run: |
+          python anatomy/train_anatomy_r4_procedural.py --smoke --output "${RUNNER_TEMP}/r4-smoke"
+          python anatomy/train_anatomy_r4_procedural.py --smoke --resume "${RUNNER_TEMP}/r4-smoke/latest.pt" --output "${RUNNER_TEMP}/r4-resume"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          a = json.loads((root/"r4-smoke/report.json").read_text())
+          b = json.loads((root/"r4-resume/report.json").read_text())
+          assert a["complete"] and not a["errors"] and a["steps"] == 2
+          assert b["complete"] and not b["errors"] and b["steps"] == 4
+          assert b["resumed_from_step"] == 2
+          assert (root/"r4-resume/best.pt").exists()
+          assert b["results"]["heldout_topology"]["rest_max_abs"]["learned"] == 0
+          print("Training and resume PASS")
+          PY
