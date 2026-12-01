@@ -4,11 +4,11 @@ import copy
 import json
 from pathlib import Path
 
-from codex_replay_gradient import (
+from replay_gradient import (
     DTYPE, EYES, ROOT, ParameterRig, StopFlag, acceptance, evaluate, file_hash,
     load_lesson, passed, practice_only, prepare, step_gradient,
 )
-from codex_replay_lr_audit import MILESTONES
+from replay_lr_audit import MILESTONES
 from train_real_rig_v01 import mean_by
 from train_real_rig_v02 import balanced_mean
 from training_progress import atomic_save
@@ -86,7 +86,7 @@ def spatial_metrics(net, batches, scale):
     maxima={region:0. for region in sums}
     coverage={kind:dict(tp=0,fp=0,fn=0,tn=0) for kind in ('vertex','drawable')}
     for row,h,gate,t,target in batches:
-        from codex_blink_lesson import geometry
+        from blink_training import geometry
         moving=row['moving']
         predicted=gate.squeeze(-1)
         drawable_pred=drawable_mask(predicted,row)

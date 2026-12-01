@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 # The replay module configures deterministic cuBLAS before importing torch.
-from codex_replay_lesson import (DTYPE, EYES, ROOT, ParameterRig, StopFlag, acceptance,
+from replay_training import (DTYPE, EYES, ROOT, ParameterRig, StopFlag, acceptance,
                                  assess, evaluate, file_hash, geometry, load_lesson,
                                  passed, practice_loss, practice_only, prepare)
 

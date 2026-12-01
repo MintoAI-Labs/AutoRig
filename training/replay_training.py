@@ -11,7 +11,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 import numpy as np
 import torch
 
-from codex_blink_lesson import DTYPE, EYES, assess, geometry, improves, load_lesson, prepare
+from blink_training import DTYPE, EYES, assess, geometry, improves, load_lesson, prepare
 from train_real_rig_curriculum import assess as assess_curriculum, split_poses
 from train_real_rig_v04 import ParameterRig, ROOT
 from training_progress import StopFlag, atomic_save

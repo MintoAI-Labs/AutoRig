@@ -5,11 +5,11 @@ import json
 import random
 from pathlib import Path
 
-from codex_replay_lesson import (
+from replay_training import (
     DTYPE, EYES, ROOT, ParameterRig, StopFlag, acceptance, evaluate, file_hash,
     load_lesson, passed, practice_loss, practice_only, prepare,
 )
-from codex_replay_lr_audit import MILESTONES, gradient_stats, old_practice_loss
+from replay_lr_audit import MILESTONES, gradient_stats, old_practice_loss
 
 from training_progress import atomic_save
 from unified_sources import family
