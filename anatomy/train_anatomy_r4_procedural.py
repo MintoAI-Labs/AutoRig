@@ -48,10 +48,29 @@ def digest(path):
 
 # Separate topology families for final evaluation. No final-set selection.
 TEST_TREES = (
+    (-1, 0, 0, 0, 1, 1, 2, 4),
+    (-1, 0, 0, 0, 1, 2, 3, 4),
     (-1, 0, 0, 2, 3, 1, 5, 4),
-    (-1, 0, 1, 0, 2, 2, 5, 3),
-    (-1, 0, 1, 2, 0, 3, 4, 4),
 )
+
+
+def canonical_tree(parents):
+    adjacency = [[] for _ in parents]
+    for child, parent in enumerate(parents):
+        if parent >= 0:
+            adjacency[child].append(parent)
+            adjacency[parent].append(child)
+    def rooted(node, previous):
+        return "(" + "".join(sorted(rooted(i,node) for i in adjacency[node]
+                                     if i != previous)) + ")"
+    return min(rooted(i,-1) for i in range(len(parents)))
+
+
+def verify_split():
+    seen = {canonical_tree(t) for t in TRAIN_TREES+DEV_TREES}
+    test = {canonical_tree(t) for t in TEST_TREES}
+    if seen & test or len(test) != len(TEST_TREES):
+        raise RuntimeError("Held-out topology overlap")
 
 
 def sample(seed, index, development):
@@ -357,6 +376,7 @@ def main():
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     torch.manual_seed(SEED)
+    verify_split()
     torch.use_deterministic_algorithms(True)
     device = torch.device(args.device)
     if device.type=="cuda" and not torch.cuda.is_available():
