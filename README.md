@@ -1,6 +1,6 @@
 # MintoAI AutoRig
 
-An open-source research project exploring autonomous 2D character rigging through supervised mesh deformation, computational geometry and neural networks.
+MintoAI AutoRig is an open-source research project for automated 2D character rigging, combining supervised mesh deformation, computational geometry and neural networks.
 
 ## Research objectives
 
@@ -10,7 +10,7 @@ An open-source research project exploring autonomous 2D character rigging throug
 - Develop executable rig exports and interactive quality inspection.
 - Support local GPU training and reproducible evaluation.
 
-## Repository contents
+## Source tree
 
 - `training/`: experimental trainers, geometry rules and evaluation tools.
 - `extractor/`: local rig-data extraction and validation tools.
@@ -18,7 +18,7 @@ An open-source research project exploring autonomous 2D character rigging throug
 - [Legacy training guide](TRAINING_GUIDE_V06.md): instructions for the older UnifiedRig implementation.
 - [Changelog](CHANGELOG.md): development history.
 
-## Current research
+## Published research and development status
 
 [WholeBody V2 research update](research/2026-11-29-wholebody-v2.md) documents the experimental 11.16-million-parameter architecture and initial training results. The public repository currently includes earlier research implementations; the V2 report does not imply that all V2 code or checkpoints have been released.
 
