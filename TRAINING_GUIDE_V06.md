@@ -1,10 +1,10 @@
-# Legacy V0.6 Research Guide
+# UnifiedRig V0.6: Training reference
 
-This guide describes the experimental UnifiedRig trainer included in this repository. It is not the newer WholeBody V2 trainer. Training requires separately authorized local assets, an appropriate extracted dataset and compatible checkpoints, none of which are distributed here.
+This reference covers the experimental UnifiedRig V0.6 implementation. WholeBody V2 uses a separate research architecture. Training requires separately authorized local assets, an appropriate extracted dataset and compatible checkpoints, none of which are distributed here.
 
 ## Running an experiment
 
-Use an existing Python environment with PyTorch and the dependencies required by the training scripts. Stop other training processes safely before starting a new run.
+Use an existing Python environment with PyTorch and the dependencies required by the training scripts. Avoid concurrent training runs that compete for the same GPU or checkpoint directory.
 
 Inspect the available options:
 
