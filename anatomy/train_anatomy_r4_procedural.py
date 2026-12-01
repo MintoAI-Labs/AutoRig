@@ -25,7 +25,7 @@ from torch.nn import functional as F
 
 P = 8
 SEED = 1729
-ARCH = "anatomy_r4_procedural"
+ARCH = "anatomy_r4_procedural_structured_v2"
 TRAIN_TREES = (
     (-1, 0, 0, 1, 1, 2, 2, 4),
     (-1, 0, 1, 1, 0, 4, 4, 6),
@@ -46,9 +46,17 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+# Separate topology families for final evaluation. No final-set selection.
+TEST_TREES = (
+    (-1, 0, 0, 2, 3, 1, 5, 4),
+    (-1, 0, 1, 0, 2, 2, 5, 3),
+    (-1, 0, 1, 2, 0, 3, 4, 4),
+)
+
+
 def sample(seed, index, development):
     rng = random.Random(seed * 1000003 + index)
-    tree = (DEV_TREES if development else TRAIN_TREES)
+    tree = TEST_TREES if development == "test" else DEV_TREES if development else TRAIN_TREES
     parents = tree[index % len(tree)]
     xy = [[0., 0.]]
     for i in range(1, P):
@@ -232,13 +240,46 @@ def fused(pack, joint, attachment, edges):
     return decode(pack,xy,edges,driver),driver
 
 
+def matching_loss(logits, target, row_weights=None):
+    # Differentiable doubly stochastic assignment surrogate.
+    logp = logits.float()
+    for _ in range(6):
+        logp = logp - torch.logsumexp(logp, dim=-1, keepdim=True)
+        logp = logp - torch.logsumexp(logp, dim=-2, keepdim=True)
+    loss = -logp.gather(-1, target[...,None]).squeeze(-1)
+    if row_weights is not None:
+        return (loss*row_weights).sum()/row_weights.sum()
+    return loss.mean()
+
+
+def tree_nll(scores, edges):
+    # Matrix-tree theorem: exact partition over undirected spanning trees.
+    # Float64 protects the small Laplacian determinant from cancellation.
+    z = scores.double()
+    eye = torch.eye(P, dtype=torch.bool, device=z.device)
+    shift = z.masked_fill(eye, -torch.inf).amax(dim=(-1,-2))
+    weights = (z-shift[:,None,None]).masked_fill(eye,-torch.inf).exp()
+    lap = torch.diag_embed(weights.sum(-1)) - weights
+    sign, logdet = torch.linalg.slogdet(lap[:,:-1,:-1])
+    if not (sign > 0).all() or not torch.isfinite(logdet).all():
+        raise RuntimeError("Invalid tree partition")
+    logz = logdet + (P-1)*shift
+    observed = (z*edges).sum(dim=(-1,-2))*.5
+    return ((logz-observed)/(P-1)).mean().float()
+
+
 def objective(model, pack, truth):
     j,a,g = model(pack)
     upper = torch.ones(P,P,dtype=torch.bool,device=g.device).triu(1)
-    return (F.cross_entropy(j.flatten(0,1),truth["joint"].flatten())
-            + F.cross_entropy(a.flatten(0,1),truth["anchor"].flatten())
-            + F.binary_cross_entropy_with_logits(g[:,upper],truth["edges"][:,upper].float(),
-                                                 pos_weight=g.new_tensor(3.)))
+    driver_weights = torch.ones_like(truth["joint"],dtype=j.dtype)
+    driver_weights.scatter_(1, pack["driver_indices"], 2.)
+    ownership = (matching_loss(j,truth["joint"],driver_weights)
+                 + matching_loss(a,truth["anchor"]))
+    local = (F.cross_entropy(j.flatten(0,1),truth["joint"].flatten())
+             + F.cross_entropy(a.flatten(0,1),truth["anchor"].flatten()))
+    edge = F.binary_cross_entropy_with_logits(g[:,upper],truth["edges"][:,upper].float(),
+                                               pos_weight=g.new_tensor(3.))
+    return ownership + .25*local + tree_nll(g,truth["edges"]) + .25*edge
 
 
 @torch.no_grad()
@@ -302,10 +343,11 @@ def main():
     p.add_argument("--max-seconds",type=int,default=180)
     p.add_argument("--monitor-module",default=None,
                    help="Local module providing Reporter with telemetry.sample()")
+    p.add_argument("--resume",type=Path,default=None,help="Resume a compatible local latest.pt into a new output directory")
     p.add_argument("--output",type=Path,required=True)
     args = p.parse_args()
     if args.smoke:
-        args.device,args.steps,args.samples,args.batch,args.eval_samples = "cpu",2,16,8,8
+        args.device,args.steps,args.samples,args.batch,args.eval_samples = "cpu",(4 if args.resume else 2),16,8,8
         args.max_seconds = min(args.max_seconds,30)
     if not (1<=args.steps<=5000 and 8<=args.samples<=8192 and 1<=args.batch<=128
             and 8<=args.eval_samples<=1024 and 1<=args.max_seconds<=900):
@@ -317,6 +359,8 @@ def main():
     torch.manual_seed(SEED)
     torch.use_deterministic_algorithms(True)
     device = torch.device(args.device)
+    if device.type=="cuda" and not torch.cuda.is_available():
+        p.error("CUDA unavailable")
     output = args.output.resolve()
     output.mkdir(parents=True,exist_ok=False)
     report = dict(architecture=ARCH,complete=False,official_promotion=False,
@@ -325,6 +369,12 @@ def main():
     start = time.monotonic()
     last_check = -math.inf
     reporter = model = opt = rng = None
+    best_score = math.inf
+    best_weights = None
+    best_step = None
+    config = dict(samples=args.samples,batch=args.batch,eval_samples=args.eval_samples,device=args.device,seed=SEED)
+    report["config"] = dict(config,steps=args.steps,max_seconds=args.max_seconds)
+    report["validation_history"] = []
     state = dict(schema=1,run_id=uuid.uuid4().hex,session_id=uuid.uuid4().hex,
                  status="training",device=str(device),pid=os.getpid(),step=0,
                  started=time.time(),tasks={},pose_batch=args.batch,architecture=ARCH)
@@ -348,6 +398,8 @@ def main():
             raise RuntimeError("Nonfinite parameters")
         atomic_save(output/"latest.pt",dict(architecture=ARCH,model=model.state_dict(),
                     optimizer=opt.state_dict(),rng=rng.get_state(),step=report["steps"],
+                    config=config,best_score=best_score,best_step=best_step,
+                    best_weights=best_weights,
                     trainer_sha256=report["trainer_sha256"],official_promotion=False))
     try:
         if args.monitor_module:
@@ -365,8 +417,36 @@ def main():
         train,truth = cache(SEED,args.samples,False,device,check)
         opt = torch.optim.AdamW(model.parameters(),lr=.001)
         rng = torch.Generator(device=device).manual_seed(SEED)
-        model.train()
-        for step in range(1,args.steps+1):
+        if args.resume:
+            resume = torch.load(args.resume,map_location="cpu",weights_only=True)
+            if (resume["architecture"] != ARCH or resume["config"] != config
+                    or resume["trainer_sha256"] != report["trainer_sha256"]):
+                raise RuntimeError("Incompatible resume checkpoint")
+            if not 0 <= resume["step"] < args.steps:
+                raise RuntimeError("Resume requires a larger total step budget")
+            model.load_state_dict(resume["model"],strict=True)
+            opt.load_state_dict(resume["optimizer"])
+            rng.set_state(resume["rng"].cpu())
+            report["steps"] = state["step"] = resume["step"]
+            report["resumed_from_step"] = resume["step"]
+            best_score,best_step,best_weights = resume["best_score"],resume["best_step"],resume["best_weights"]
+        dev_x,dev_y = cache(37841,args.eval_samples,True,device,check)
+        def validate():
+            nonlocal best_score,best_step,best_weights
+            result = evaluate(model,dev_x,dev_y,check)
+            m = result["metrics"]["learned"]
+            score = m["deformation_rms"] + .25*m["binding_rms"] + .25*m["masked_deformation_rms"]
+            report["validation_history"].append(dict(step=report["steps"],score=score,metrics=m))
+            if score < best_score:
+                best_score,best_step = score,report["steps"]
+                best_weights = {k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
+            if best_weights is not None:
+                atomic_save(output/"best.pt",dict(architecture=ARCH,model=best_weights,
+                    step=best_step,score=best_score,config=config,official_promotion=False))
+            model.train()
+        validate()
+        save()
+        for step in range(report["steps"]+1,args.steps+1):
             check()
             i = torch.randint(args.samples,(args.batch,),device=device,generator=rng)
             loss = objective(model,{k:v[i] for k,v in train.items()},
@@ -382,13 +462,20 @@ def main():
                 row = dict(step=step,loss=loss.item())
                 report["training"].append(row)
                 print(row,flush=True)
+            if step%200==0 or step==args.steps:
+                validate()
             if step%100==0:
                 save()
         save()
         del train,truth
-        for name,seed in (("development",37841),("fresh",59327)):
-            x,y = cache(seed,args.eval_samples,True,device,check)
-            report["results"][name] = evaluate(model,x,y,check)
+        report["best_step"] = best_step
+        report["best_score"] = best_score
+        if best_weights is None:
+            raise RuntimeError("No validated checkpoint")
+        model.load_state_dict(best_weights,strict=True)
+        report["results"]["development"] = evaluate(model,dev_x,dev_y,check)
+        x,y = cache(59327,args.eval_samples,"test",device,check)
+        report["results"]["heldout_topology"] = evaluate(model,x,y,check)
         check(True)
         report["gates"] = {n:dict(
             beats_geometry=s["metrics"]["learned"]["deformation_rms"] <= .9*s["metrics"]["geometric"]["deformation_rms"],
@@ -399,11 +486,9 @@ def main():
         report["complete"] = True
     except (Exception,KeyboardInterrupt) as e:
         report["errors"].append(str(e) or type(e).__name__)
-        if model is not None and opt is not None and rng is not None and report["steps"]:
-            try:
-                save()
-            except Exception as se:
-                report["errors"].append("checkpoint: "+str(se))
+        # Preserve last atomic checkpoint on failure. Never overwrite it
+        # with a best-model/last-optimizer mismatch during final evaluation.
+        pass
     finally:
         if reporter is not None:
             try:
