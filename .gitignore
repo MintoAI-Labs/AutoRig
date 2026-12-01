@@ -46,38 +46,22 @@ HANDOFF.md
 *metrics*.csv
 *dataset_plan*.json
 
-# MintoAI Private Research
-/dataset/
+# Additional local research directories
 /datasets/
-/checkpoints/
 /private/
-/research_exports/
 /runs/
 /logs/
 /outputs/
-/practice/
 
-# Neural weights
-*.pt
-*.pth
+# Additional model artifacts
 *.ckpt
-*.safetensors
 *.onnx
-*.npz
-*.npy
 
-# Original character assets
-*.psd
+# Additional character assets
 *.psb
-*.moc3
-*.cmo3
 *.model3.json
 *.physics3.json
 *.motion3.json
-*.minto
-*.zip
-*.rar
-*.7z
 
 # Private agreements and manifests
 *Permission_Review*
@@ -86,9 +70,7 @@ HANDOFF.md
 *expansion_inventory*
 *private_agreements*
 
-# Secrets
-.env
-.env.*
+# Additional credential files
 *.pem
 *.key
 
