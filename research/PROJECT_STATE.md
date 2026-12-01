@@ -10,6 +10,14 @@ Updated: 2026-12-01. This is the public-safe continuity record for the open-sour
 - Prefer bounded, reproducible research suited to a laptop. Consolidate experiments, preserve original checkpoints, and distinguish verified results from hypotheses.
 - Store durable scripts under the local project research directory, not Downloads. Commit reviewed, publishable source and sanitized results. Never publish private assets, extracted datasets, permission records, credentials, SDK binaries or weights without appropriate authorization.
 
+## Research source confidentiality
+
+- Do not save, upload, reproduce, identify, cite or list confidential research sources in repository content, commits, logs, public reports, documentation or AI handoff records, including sources authorized for internal use.
+- Authorization to use material for training or to distribute resulting weights is not authorization to disclose the original material or its provenance. Treat those permissions separately.
+- Publish only reviewed project-owned code, non-identifying aggregate metrics, technical methods and sanitized research decisions. Remove identifying names, URLs, source paths, fingerprints, per-source metadata and agreement details from public exports.
+- Respect applicable third-party license and attribution obligations. If a required notice would conflict with confidentiality, stop publication of the affected material until the rights and disclosure scope are resolved. Do not invent attribution or claim ownership of third-party assets.
+- This policy records no identities, source inventory or private agreement details. Do not create a separate repository or AI handoff inventory of confidential sources.
+
 ## Foundation status
 
 The experimental whole-body Foundation has 11,156,192 parameters. The retained anchor is step 60,000; the experimental 61,000-step checkpoint did not pass the original retention guard. Seven controls are evaluated across 202 training and 35 development-validation model/control pairs. Protected final test data remain unopened. Repeated use of development validation means its results are not an independent final generalization test.
