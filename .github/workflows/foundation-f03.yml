@@ -1,0 +1,22 @@
+name: Foundation F03 mathematics
+on:
+  push:
+    branches: [research/foundation-f03]
+    paths:
+      - 'training/f03_coefficient_probe.py'
+      - '.github/workflows/foundation-f03.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mathematical-self-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m py_compile training/f03_coefficient_probe.py
+      - run: python training/f03_coefficient_probe.py --self-test
