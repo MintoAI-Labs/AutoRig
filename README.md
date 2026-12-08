@@ -59,6 +59,8 @@ The final export representation and runtime compatibility guarantees remain unde
 
 ## Research progress
 
+**Latest update (2026-12-09):** [Development progress and current limitations](research/2026-12-09-development-update.md).
+
 - A clean-sheet Foundation architecture is under investigation, with earlier networks preserved as research comparators.
 - Anatomy research is investigating variable-layout structural evidence, projected deformation and standalone task interfaces.
 - Experimental export and independent execution paths have been evaluated on procedural fixtures. These checks establish scoped engineering compatibility, not complete learned-rig fidelity.
